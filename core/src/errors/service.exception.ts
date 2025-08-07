@@ -6,7 +6,7 @@ export class ServiceException extends Error {
     super(message);
   }
 
-  get statusCode(): number {
+  public get statusCode(): number {
     return this._statusCode;
   }
 }

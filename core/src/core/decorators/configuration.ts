@@ -1,20 +1,20 @@
 import 'reflect-metadata';
-import { Constructor } from '../di/types';
-import { getAllAtomics } from './atomic';
 import { resolve } from './decorator.resolver';
+import { Constructor } from '../definitions/types';
+import { getAllAtomics } from './atomic';
 import { saveInjectableIfNoExists } from './injectable';
 
 export function Configuration(): ClassDecorator {
-  return (target: Function) => {
+  return (target) => {
     const configInstance = resolve(target as unknown as Constructor);
-    const atoms = getAllAtomics();
+    const atomics = getAllAtomics();
 
     const instanceWithMethods = configInstance as Record<
       string,
       (...args: unknown[]) => unknown
     >;
 
-    for (const [targetPrototype, methodNames] of atoms) {
+    for (const [targetPrototype, methodNames] of atomics) {
       if (Object.getPrototypeOf(configInstance) !== targetPrototype) continue;
 
       for (const methodName of methodNames) {
@@ -24,11 +24,9 @@ export function Configuration(): ClassDecorator {
 
         const result = method();
 
-        const atomicName = Reflect.getMetadata(
-          'atomic:name',
-          targetPrototype,
-          methodName,
-        );
+        const atomicName =
+          Reflect.getMetadata('atomic:name', targetPrototype, methodName) ||
+          methodName;
 
         if (result !== undefined && result !== null) {
           saveInjectableIfNoExists(atomicName, result);

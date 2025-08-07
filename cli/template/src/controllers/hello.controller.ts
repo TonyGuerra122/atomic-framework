@@ -7,7 +7,7 @@ import {
 
 import BaseController from './base.controller';
 
-@Controller('/')
+@Controller()
 export default class HelloController extends BaseController {
   @Get('/')
   public sayHello(req: Request, res: Response): void {

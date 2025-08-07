@@ -1,38 +1,42 @@
-import { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { FastifyInstance, preHandlerHookHandler } from 'fastify';
 
 import { IMiddleware } from '../../interfaces/middleware.interface';
-import { getGlobalMiddlewares } from '../decorators/middleware';
 import { getControllers, RouteDefinition } from '../decorators/controller';
-import { Constructor } from '../di/types';
+import { getGlobalMiddlewares } from '../decorators/middleware';
+import { Constructor } from '../definitions/types';
 import { resolve } from '../decorators/decorator.resolver';
 
-type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
+type HttpMethod = 'get' | 'post' | 'put' | 'delete' | 'patch';
 
-export async function registerRoutes(app: FastifyInstance): Promise<void> {
+export async function buildRoutes(app: FastifyInstance): Promise<void> {
   const globalMiddlewares = getGlobalMiddlewares();
 
   for (const controllerInstance of getControllers()) {
     const controllerClass = controllerInstance.constructor as Constructor;
-    const basePath: string = Reflect.getMetadata('basePath', controllerClass);
+    const basePath: string =
+      Reflect.getMetadata('basePath', controllerClass) ?? '';
+
     const routes: RouteDefinition[] =
       Reflect.getMetadata('routes', controllerClass) || [];
 
     for (const route of routes) {
-      const fullPath = (basePath + route.path).replace(/\/+/g, '/');
+      const fullPath = basePath + route.path;
       const method = route.method;
 
       const handler = (
         controllerInstance[
           route.handlerName as keyof typeof controllerInstance
-        ] as (req: FastifyRequest, reply: FastifyReply) => void | Promise<void>
+        ] as (...args: unknown[]) => unknown
       ).bind(controllerInstance);
 
-      const preHandlers: Array<
-        (req: FastifyRequest, reply: FastifyReply) => void | Promise<void>
-      > = [];
+      const preHandlers: preHandlerHookHandler[] = [];
 
       for (const { condition, middleware } of globalMiddlewares) {
         const instance = resolve(middleware) as IMiddleware;
+
+        const wrapped: preHandlerHookHandler = async (req, res) => {
+          await instance.handle(req, res);
+        };
 
         if (condition.type === 'pattern') {
           const pattern = condition.value;
@@ -66,7 +70,7 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
           }
 
           if (includeMatch && !excludeMatch) {
-            preHandlers.push(instance.handle.bind(instance));
+            preHandlers.push(wrapped);
           }
         } else if (condition.type === 'watcher') {
           const { path, method: watcherMethod } = condition.value;
@@ -75,23 +79,28 @@ export async function registerRoutes(app: FastifyInstance): Promise<void> {
             fullPath === path &&
             method.toLowerCase() === watcherMethod.toLowerCase()
           ) {
-            preHandlers.push(instance.handle.bind(instance));
+            preHandlers.push(wrapped);
           }
         }
       }
 
-      if (route.middlewares?.length) {
-        preHandlers.push(...route.middlewares);
+      // Middlewares específicos da rota (se vierem via route.options.preHandler)
+      if (route.options?.preHandler) {
+        if (Array.isArray(route.options.preHandler)) {
+          preHandlers.push(...route.options.preHandler);
+        } else {
+          preHandlers.push(route.options.preHandler);
+        }
       }
 
+      // Registra a rota no Fastify
       app.route({
-        method: method as HttpMethod,
+        method: method.toUpperCase() as HttpMethod,
         url: fullPath,
         handler,
+        ...(route.options ?? {}),
         preHandler: preHandlers.length > 0 ? preHandlers : undefined,
       });
-
-      console.log(`[Fastify] ${method.toUpperCase()} ${fullPath} registrado`);
     }
   }
 }

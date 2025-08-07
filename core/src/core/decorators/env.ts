@@ -1,20 +1,20 @@
 import 'reflect-metadata';
 
-export function Env(key: string): PropertyDecorator {
+export function Env(envKey: string): PropertyDecorator {
   return (target, propertyKey) => {
     const type = Reflect.getMetadata('design:type', target, propertyKey);
-    const raw = process.env[key];
+    const raw = process.env[envKey];
 
     if (raw === undefined) {
-      throw new Error(`Environment variable ${key} is not defined`);
+      throw new Error(`Enviroment variable ${envKey} is not defined`);
     }
 
-    let value: unknown;
+    let value: unknown = raw;
 
     if (type === Number) {
       value = Number(raw);
     } else if (type === Boolean) {
-      value = raw.toLowerCase() === 'true';
+      value = raw === 'true';
     }
 
     Object.defineProperty(target, propertyKey, {

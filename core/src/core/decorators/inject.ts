@@ -1,13 +1,11 @@
 import 'reflect-metadata';
 
-export function Inject(key: string): ParameterDecorator {
-  return (target, _propertyKey, parameterIndex) => {
-    const existing: Map<number, string> = Reflect.getOwnMetadata(
-      'inject:token',
-      target,
-    );
+export function Inject(token: string): ParameterDecorator {
+  return (target, propertyKey, parameterIndex) => {
+    const existing: Map<number, string> =
+      Reflect.getOwnMetadata('inject:tokens', target) || new Map();
 
-    existing.set(parameterIndex, key);
-    Reflect.defineMetadata('inject:token', existing, target);
+    existing.set(parameterIndex, token);
+    Reflect.defineMetadata('inject:tokens', existing, target);
   };
 }

@@ -1,20 +1,20 @@
 import 'reflect-metadata';
-import { Constructor } from '../di/types';
+import { Constructor } from '../definitions/types';
 import { resolve } from './decorator.resolver';
 import { saveInjectableIfNoExists } from './injectable';
 
-const CONFIGURATIONS = new Map<object, string[]>();
+const ATOMICS = new Map<object, string[]>();
 
 export function Atomic(name?: string): MethodDecorator {
   return (target, propertyKey, _) => {
-    const configProperty = target;
+    const configPrototype = target;
     const methodName = propertyKey.toString();
 
-    if (!CONFIGURATIONS.has(configProperty)) {
-      CONFIGURATIONS.set(configProperty, []);
+    if (!ATOMICS.has(configPrototype)) {
+      ATOMICS.set(configPrototype, []);
     }
 
-    CONFIGURATIONS.get(configProperty)!.push(methodName);
+    ATOMICS.get(configPrototype)!.push(methodName);
 
     Reflect.defineMetadata(
       'atomic:name',
@@ -26,7 +26,7 @@ export function Atomic(name?: string): MethodDecorator {
 }
 
 export function getAllAtomics(): Map<object, string[]> {
-  return CONFIGURATIONS;
+  return ATOMICS;
 }
 
 export function registerAtomics(): void {
@@ -37,7 +37,7 @@ export function registerAtomics(): void {
     for (const method of methods) {
       const name = Reflect.getMetadata('atomic:name', prototype, method);
       const result = (instance as Record<string, Function>)[method]();
-      saveInjectableIfNoExists(result, name);
+      saveInjectableIfNoExists(name, result);
     }
   }
 }

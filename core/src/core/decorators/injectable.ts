@@ -1,6 +1,6 @@
 import 'reflect-metadata';
-import { Constructor } from '../di/types';
 import { resolve } from './decorator.resolver';
+import { Constructor } from '../definitions/types';
 
 const INJECTABLES = new Map<string, object>();
 
@@ -26,6 +26,10 @@ export function saveInjectableIfNoExists(name: string, instance: object): void {
   if (!INJECTABLES.has(name)) {
     INJECTABLES.set(name, instance);
   }
+}
+
+export function save(name: string, instance: object): void {
+  INJECTABLES.set(name, instance);
 }
 
 export function clearInjectables(): void {

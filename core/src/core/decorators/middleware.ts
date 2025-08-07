@@ -1,9 +1,9 @@
 import 'reflect-metadata';
-import { Constructor } from '../di/types';
+import { Constructor } from '../definitions/types';
 
 export interface MiddlewaresWatcher {
   path: string;
-  method: 'get' | 'post' | 'put' | 'patch' | 'delete';
+  method: 'get' | 'post' | 'put' | 'delete' | 'patch';
 }
 
 export type MiddlewarePattern =
@@ -52,9 +52,6 @@ export function Middleware(
   };
 }
 
-export function getGlobalMiddlewares(): {
-  condition: MiddlewareCondition;
-  middleware: Constructor;
-}[] {
+export function getGlobalMiddlewares() {
   return REGISTERED_MIDDLEWARES;
 }

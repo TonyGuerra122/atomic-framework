@@ -1,4 +1,4 @@
-export * from './core/routers/router';
+export * from './core/routes/routes';
 export * from './core/decorators/controller';
 export * from './core/decorators/inject';
 export * from './core/decorators/injectable';
@@ -10,7 +10,7 @@ export * from './core/decorators/repository';
 export * from './core/decorators/service';
 export * from './interfaces/middleware.interface';
 export * from './errors/service.exception';
-export * from './core/di/types';
+export * from './core/definitions/types';
 export * from './enums/http.status';
 export * from './utils/module.util';
 export { default as App } from './core/app';

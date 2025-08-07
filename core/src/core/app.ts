@@ -2,7 +2,7 @@ import dotenv from 'dotenv';
 import fastify, { FastifyInstance } from 'fastify';
 import cors from '@fastify/cors';
 
-import { registerRoutes } from './routers/router';
+import { buildRoutes } from './routes/routes';
 
 export default class App {
   private static readonly _HOST = '0.0.0.0';
@@ -16,7 +16,7 @@ export default class App {
 
   public async init(): Promise<void> {
     await this._app.register(cors);
-    await registerRoutes(this._app);
+    await buildRoutes(this._app);
   }
 
   public async listen(port: number): Promise<void> {

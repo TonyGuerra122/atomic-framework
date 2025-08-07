@@ -1,5 +1,5 @@
 import { FastifyReply, FastifyRequest } from 'fastify';
 
 export interface IMiddleware {
-  handle(req: FastifyRequest, reply: FastifyReply): void | Promise<void>;
+  handle(request: FastifyRequest, reply: FastifyReply): Promise<void> | void;
 }
